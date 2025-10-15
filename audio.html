@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Text-to-Speech Generator</title>
+    <style>
+        body,
+        html {
+            height: 100%;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial;
+            background: #f0f0f0;
+        }
+
+        textarea {
+            width: 400px;
+            height: 150px;
+            font-size: 16px;
+            padding: 10px;
+            margin-bottom: 10px;
+            resize: none;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+
+        a {
+            display: block;
+            margin-top: 10px;
+            font-size: 16px;
+            color: #007bff;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Text-to-Speech Generator</h2>
+    <textarea id="textInput" placeholder="Type text here..."></textarea>
+    <button id="generateBtn">Generate Audio</button>
+    <a id="downloadLink" style="display:none;">Download Audio</a>
+
+    <script>
+        const generateBtn = document.getElementById("generateBtn");
+        const textInput = document.getElementById("textInput");
+        const downloadLink = document.getElementById("downloadLink");
+
+        generateBtn.addEventListener("click", () => {
+            const text = textInput.value.trim();
+            if (!text) return alert("Please enter some text");
+
+            // Use SpeechSynthesisUtterance
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = "en-US"; // language
+            utterance.voice = speechSynthesis.getVoices().find(v => v.name.includes("Female")) || speechSynthesis.getVoices()[0];
+
+            // Play audio
+            speechSynthesis.speak(utterance);
+
+            // Record audio using MediaRecorder
+            const synth = window.speechSynthesis;
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const dest = audioContext.createMediaStreamDestination();
+            const source = audioContext.createMediaStreamSource(dest.stream);
+
+            // Hack: Use SpeechSynthesis to play, then record output
+            const mediaRecorder = new MediaRecorder(dest.stream);
+            const chunks = [];
+            mediaRecorder.ondataavailable = e => chunks.push(e.data);
+            mediaRecorder.onstop = e => {
+                const blob = new Blob(chunks, { type: "audio/mp3" });
+                const url = URL.createObjectURL(blob);
+                downloadLink.href = url;
+                downloadLink.download = "tts_audio.mp3";
+                downloadLink.style.display = "block";
+                downloadLink.innerText = "Download Audio";
+            };
+
+            mediaRecorder.start();
+
+            // Stop recording after speech ends
+            utterance.onend = () => {
+                mediaRecorder.stop();
+            };
+        });
+    </script>
+
+</body>
+
+</html>
